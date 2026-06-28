@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Do'kon Pro — Boshqaruv Tizimi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+:root {
+  --bg:       #0B1120;
+  --surf:     #111827;
+  --surf2:    #1E2D45;
+  --surf3:    #253352;
+  --border:   #2A3F5F;
+  --border2:  #1E3050;
+  --accent:   #00C896;
+  --accent2:  #00A87E;
+  --blue:     #3B82F6;
+  --orange:   #F59E0B;
+  --red:      #EF4444;
+  --purple:   #8B5CF6;
+  --cyan:     #06B6D4;
+  --text:     #E2E8F0;
+  --text2:    #94A3B8;
+  --text3:    #64748B;
+  --white:    #FFFFFF;
+  --success-bg: rgba(0,200,150,0.1);
+  --warn-bg:  rgba(245,158,11,0.12);
+  --red-bg:   rgba(239,68,68,0.12);
+  --blue-bg:  rgba(59,130,246,0.1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+
+/* ═══ TOAST ═══ */
+#toast{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast-item{background:var(--surf2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;display:flex;align-items:center;gap:10px;animation:toastIn 0.3s ease;box-shadow:0 8px 24px rgba(0,0,0,0.4);}
+.toast-item.ok{border-left:3px solid var(--accent);}
+.toast-item.err{border-left:3px solid var(--red);}
+.toast-item.warn{border-left:3px solid var(--orange);}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* ═══ LOGIN ═══ */
+#loginScreen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000;flex-direction:column;gap:0;}
+.login-box{background:var(--surf);border:1px solid var(--border);border-radius:20px;padding:40px;width:340px;text-align:center;}
+.login-logo{font-size:40px;margin-bottom:8px;}
+.login-title{font-size:22px;font-weight:800;color:var(--white);margin-bottom:4px;}
+.login-sub{font-size:13px;color:var(--text3);margin-bottom:28px;}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:24px;}
+.pin-dot{width:16px;height:16px;border-radius:50%;background:var(--surf3);border:2px solid var(--border);transition:all 0.2s;}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px rgba(0,200,150,0.4);}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.pin-btn{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:16px;font-size:20px;font-weight:600;color:var(--text);cursor:pointer;transition:all 0.15s;font-family:'Inter',sans-serif;}
+.pin-btn:hover{background:var(--surf3);border-color:var(--accent);color:var(--accent);}
+.pin-btn:active{transform:scale(0.95);}
+.pin-del{grid-column:3;background:var(--red-bg);border-color:rgba(239,68,68,0.3);color:var(--red);}
+.pin-zero{grid-column:2;}
+.login-err{color:var(--red);font-size:13px;margin-top:8px;min-height:20px;}
+.login-role-badge{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12px;color:var(--text2);cursor:pointer;margin-bottom:16px;transition:all 0.15s;}
+.login-role-badge:hover{border-color:var(--accent);color:var(--accent);}
+
+/* LOADER OVERLAY */
+#fbLoaderOverlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2000;color:var(--white);font-size:16px;font-weight:600;}
+.spinner{width:40px;height:40px;border:4px solid var(--surf2);border-top:4px solid var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:12px;}
+@keyframes spin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+
+/* ═══ LAYOUT ═══ */
+#app{display:none;flex:1;overflow:hidden;flex-direction:row;}
+#app.visible{display:flex;}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--surf);border-right:1px solid var(--border2);display:flex;flex-direction:column;height:100vh;flex-shrink:0;}
+.sb-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border2);}
+.sb-logo h1{font-size:16px;font-weight:800;color:var(--white);letter-spacing:-0.3px;}
+.sb-logo p{font-size:11px;color:var(--text3);margin-top:2px;}
+.sb-logo .shop-name{font-size:13px;font-weight:600;color:var(--accent);margin-top:6px;}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 0;}
+.sb-section{padding:14px 14px 4px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;margin:1px 8px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--text2);transition:all 0.15s;position:relative;}
+.nav-item:hover{background:var(--surf2);color:var(--text);}
+.nav-item.active{background:rgba(0,200,150,0.12);color:var(--accent);font-weight:600;}
+.nav-item.active::before{content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:3px;height:18px;background:var(--accent);border-radius:2px;}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;min-width:18px;text-align:center;}
+.sb-bottom{padding:12px;border-top:1px solid var(--border2);}
+.sb-user{display:flex;align-items:center;gap:10px;padding:10px;background:var(--surf2);border-radius:10px;}
+.sb-avatar{width:34px;height:34px;border-radius:8px;background:rgba(0,200,150,0.15);display:flex;align-items:center;justify-content:center;font-size:16px;}
+.sb-uinfo p{font-size:13px;font-weight:600;color:var(--white);}
+.sb-uinfo span{font-size:11px;color:var(--text3);}
+.sb-logout{margin-left:auto;background:var(--red-bg);border:1px solid rgba(239,68,68,0.2);color:var(--red);border-radius:7px;padding:5px 8px;cursor:pointer;font-size:12px;transition:all 0.15s;}
+.sb-logout:hover{background:rgba(239,68,68,0.2);}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{height:52px;background:var(--surf);border-bottom:1px solid var(--border2);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0;}
+.topbar-title{font-size:15px;font-weight:700;color:var(--white);flex:1;}
+.topbar-time{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text3);}
+.topbar-alert-btn{display:flex;align-items:center;gap:6px;background:var(--warn-bg);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--orange);cursor:pointer;transition:all 0.15s;}
+.topbar-alert-btn:hover{background:rgba(245,158,11,0.2);}
+.content{flex:1;overflow-y:auto;padding:20px;}
+
+/* ═══ COMPONENTS ═══ */
+/* Cards */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--surf);border:1px solid var(--border2);border-radius:14px;padding:16px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:0 14px 0 60px;opacity:0.08;}
+.stat-card.green::after{background:var(--accent);}
+.stat-card.blue::after{background:var(--blue);}
+.stat-card.orange::after{background:var(--orange);}
+.stat-card.red::after{background:var(--red);}
+.stat-card.purple::after{background:var(--purple);}
+.sc-icon{font-size:18px;margin-bottom:8px;}
+.sc-label{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+.sc-value{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--white);margin-top:4px;line-height:1;}
+.sc-sub{font-size:11px;color:var(--text3);margin-top:4px;}
+.sc-trend{font-size:11px;margin-top:6px;}
+
+/* Section box */
+.sbox{background:var(--surf);border:1px solid var(--border2);border-radius:14px;overflow:hidden;margin-bottom:16px;}
+.sbox-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border2);}
+.sbox-head h3{font-size:14px;font-weight:700;color:var(--white);}
+.sbox-body{padding:16px;}
+
+/* Form */
+.frow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;}
+.fg input,.fg select,.fg textarea{background:var(--surf2);border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:border-color 0.15s;}
+.fg input:focus,.fg select:focus{border-color:var(--accent);}
+.fg select option{background:var(--surf2);}
+
+/* Buttons */
+.btn{padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;}
+.btn-accent{background:var(--accent);color:#0B1120;}
+.btn-accent:hover{background:var(--accent2);}
+.btn-blue{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(59,130,246,0.3);}
+.btn-blue:hover{background:rgba(59,130,246,0.2);}
+.btn-red{background:var(--red-bg);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+.btn-red:hover{background:rgba(239,68,68,0.2);}
+.btn-orange{background:var(--warn-bg);color:var(--orange);border:1px solid rgba(245,158,11,0.3);}
+.btn-ghost{background:var(--surf2);color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--text2);color:var(--white);}
+.btn-sm{padding:5px 11px;font-size:12px;}
+.btn-xs{padding:3px 8px;font-size:11px;}
+.btn:active{transform:scale(0.97);}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;padding:10px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);background:var(--surf2);border-bottom:1px solid var(--border2);white-space:nowrap;}
+tbody td{padding:10px 14px;border-bottom:1px solid rgba(42,63,95,0.5);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(255,255,255,0.02);}
+
+/* Badge */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;}
+.b-green{background:rgba(0,200,150,0.15);color:var(--accent);}
+.b-red{background:var(--red-bg);color:var(--red);}
+.b-orange{background:var(--warn-bg);color:var(--orange);}
+.b-blue{background:var(--blue-bg);color:var(--blue);}
+.b-purple{background:rgba(139,92,246,0.15);color:var(--purple);}
+.b-gray{background:rgba(100,116,139,0.15);color:var(--text2);}
+.b-pulse{animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+
+/* Alert banner */
+.alert-banner{border-radius:10px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:flex-start;gap:10px;font-size:13px;}
+.ab-warn{background:var(--warn-bg);border:1px solid rgba(245,158,11,0.3);color:var(--orange);}
+.ab-red{background:var(--red-bg);border:1px solid rgba(239,68,68,0.3);color:var(--red);}
+.ab-ok{background:var(--success-bg);border:1px solid rgba(0,200,150,0.3);color:var(--accent);}
+.ab-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+
+/* Search */
+.search-wrap{position:relative;display:inline-flex;align-items:center;}
+.search-wrap input{padding-left:32px;min-width:200px;}
+.search-icon{position:absolute;left:10px;color:var(--text3);font-size:14px;pointer-events:none;}
+
+/* ═══ KASSA ═══ */
+.kassa-layout{display:grid;grid-template-columns:1fr 320px;gap:16px;height:calc(100vh - 92px);overflow:hidden;}
+.kassa-left{overflow-y:auto;display:flex;flex-direction:column;gap:12px;}
+.kassa-right{background:var(--surf);border:1px solid var(--border2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;}
+.kassa-item{display:flex;align-items:center;gap:10px;background:var(--surf2);border-radius:10px;padding:10px 12px;}
+.ki-name{flex:1;font-size:13px;font-weight:500;}
+.ki-qty{display:flex;align-items:center;gap:6px;}
+.ki-qty button{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--surf3);color:var(--text);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.1s;}
+.ki-qty button:hover{border-color:var(--accent);color:var(--accent);}
+.ki-qty span{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;min-width:24px;text-align:center;}
+.ki-price{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent);min-width:80px;text-align:right;}
+.total-line{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px;border-bottom:1px solid var(--border2);}
+.total-line:last-child{border:none;}
+.total-line.big{font-size:18px;font-weight:700;color:var(--accent);}
+
+/* ═══ CHEK ═══ */
+.chek-modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:500;display:none;}
+.chek-modal.open{display:flex;}
+.chek-paper{background:#fff;color:#111;width:280px;padding:20px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.chek-paper *{color:#111;}
+.chek-title{text-align:center;font-size:14px;font-weight:700;margin-bottom:4px;}
+.chek-sub{text-align:center;font-size:11px;color:#666;margin-bottom:12px;}
+.chek-divider{border:none;border-top:1px dashed #999;margin:10px 0;}
+.chek-row{display:flex;justify-content:space-between;margin:3px 0;font-size:11px;}
+.chek-total{display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin:6px 0;}
+.chek-footer{text-align:center;font-size:10px;color:#888;margin-top:12px;}
+.chek-qr{text-align:center;margin:10px 0;font-size:40px;}
+
+/* ═══ VITRINA ═══ */
+.vitrina-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+.v-card{background:var(--surf);border:1px solid var(--border2);border-radius:12px;padding:12px;cursor:pointer;transition:all 0.15s;position:relative;}
+.v-card:hover{border-color:var(--accent);background:rgba(0,200,150,0.05);transform:translateY(-1px);}
+.v-card.out{opacity:0.4;cursor:not-allowed;}
+.v-card.out:hover{transform:none;border-color:var(--border2);}
+.v-emoji{font-size:28px;margin-bottom:8px;display:block;}
+.v-name{font-size:13px;font-weight:600;color:var(--white);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.v-price{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--accent);}
+.v-stock{font-size:11px;color:var(--text3);margin-top:2px;}
+.v-badge{position:absolute;top:6px;right:6px;}
+.v-card .expire-warn{position:absolute;top:6px;left:6px;font-size:10px;}
+
+/* ═══ QR ═══ */
+.qr-display{background:var(--white);border-radius:12px;padding:16px;display:flex;align-items:center;justify-content:center;width:160px;height:160px;margin:0 auto;}
+
+/* ═══ TABS ═══ */
+.tab-row{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.tab-btn{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text2);transition:all 0.15s;font-family:'Inter',sans-serif;}
+.tab-btn.active{background:var(--accent);color:#0B1120;border-color:var(--accent);font-weight:700;}
+.tab-btn:hover:not(.active){border-color:var(--text2);color:var(--text);}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
+
+/* ═══ TAROZI ═══ */
+.tarozi-display{background:var(--surf2);border:2px solid var(--border);border-radius:16px;padding:24px;text-align:center;margin-bottom:16px;}
+.tarozi-num{font-family:'JetBrains Mono',monospace;font-size:48px;font-weight:700;color:var(--accent);line-height:1;}
+.tarozi-unit{font-size:14px;color:var(--text3);margin-top:4px;}
+
+/* ═══ MODAL ═══ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:400;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:24px;width:min(500px,95vw);max-height:90vh;overflow-y:auto;}
+.modal-box h2{font-size:16px;font-weight:700;margin-bottom:16px;color:var(--white);}
+
+/* ═══ PROGRESS ═══ */
+.progress-bar{height:4px;background:var(--surf2);border-radius:2px;overflow:hidden;margin-top:4px;}
+.progress-fill{height:100%;border-radius:2px;transition:width 0.3s;}
+
+/* ═══ SCROLLBAR ═══ */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:3px;}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:768px){
+  .sidebar{width:56px;}
+  .sb-logo h1,.sb-logo p,.sb-logo .shop-name,.nav-item span,.sb-uinfo,.sb-logout{display:none;}
+  .nav-item{justify-content:center;padding:10px;}
+  .nav-item::before{display:none;}
+  .main{overflow:hidden;}
+  .kassa-layout{grid-template-columns:1fr;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div id="fbLoaderOverlay">
+  <div class="spinner"></div>
+  <div>Bulutli baza bilan ulanmoqda...</div>
+</div>
+
+<div id="filialScreen" style="position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:2500;">
+  <div class="login-box" style="width:320px;">
+    <div class="login-logo">🏬</div>
+    <div class="login-title">Filial kirish</div>
+    <div class="login-sub" id="filial-sub">Do'koningiz hisobiga kiring</div>
+    <div class="fg" style="text-align:left;margin-bottom:10px;">
+      <label>Email</label>
+      <input type="email" id="fl-email" placeholder="filial@dokon.uz" style="width:100%;">
+    </div>
+    <div class="fg" style="text-align:left;margin-bottom:14px;">
+      <label>Parol</label>
+      <input type="password" id="fl-pass" placeholder="••••••••" style="width:100%;" onkeydown="if(event.key==='Enter') document.getElementById('fl-submit-btn').click();">
+    </div>
+    <div class="fg" id="fl-shopname-wrap" style="text-align:left;margin-bottom:14px;display:none;">
+      <label>Do'kon nomi</label>
+      <input type="text" id="fl-shopname" placeholder="Masalan: Diyor Market" style="width:100%;">
+    </div>
+    <button class="btn btn-accent" id="fl-submit-btn" style="width:100%;justify-content:center;margin-bottom:10px;" onclick="filialLogin()">Kirish</button>
+    <div style="font-size:12px;color:var(--text3);">
+      Filialingiz yo'qmi? <a href="#" id="fl-toggle" style="color:var(--accent);text-decoration:none;" onclick="toggleFilialMode(event)">Ro'yxatdan o'tish</a>
+    </div>
+    <div class="login-err" id="filialErr"></div>
+  </div>
+</div>
+
+<div id="loginScreen" style="display:none;">
+  <div class="login-box">
+    <div class="login-logo">🛒</div>
+    <div class="login-title">Do'kon Pro</div>
+    <div class="login-sub">Kirish uchun PIN kiriting</div>
+    <button class="login-role-badge" onclick="toggleRole()">
+      <span id="role-icon">👤</span>
+      <span id="role-label">Kassir sifatida kirish</span>
+    </button>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-grid">
+      <button class="pin-btn" onclick="pinPress('1')">1</button>
+      <button class="pin-btn" onclick="pinPress('2')">2</button>
+      <button class="pin-btn" onclick="pinPress('3')">3</button>
+      <button class="pin-btn" onclick="pinPress('4')">4</button>
+      <button class="pin-btn" onclick="pinPress('5')">5</button>
+      <button class="pin-btn" onclick="pinPress('6')">6</button>
+      <button class="pin-btn" onclick="pinPress('7')">7</button>
+      <button class="pin-btn" onclick="pinPress('8')">8</button>
+      <button class="pin-btn" onclick="pinPress('9')">9</button>
+      <button class="pin-btn" onclick="pinClear()" style="grid-column:1">C</button>
+      <button class="pin-btn pin-zero" onclick="pinPress('0')">0</button>
+      <button class="pin-btn pin-del" onclick="pinDel()">⌫</button>
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:12px;">Admin PIN: 1234 · Kassir PIN: 0000</div>
+    <div style="font-size:12px;margin-top:14px;"><a href="#" onclick="filialLogout(event)" style="color:var(--text3);text-decoration:none;">🔁 Boshqa filialga o'tish</a></div>
+  </div>
+</div>
+
+<div id="app">
+  <nav class="sidebar">
+    <div class="sb-logo">
+      <h1>🛒 DO'KON PRO</h1>
+      <p>Boshqaruv tizimi</p>
+      <div class="shop-name" id="sb-shopname">Supermarket</div>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-section">Asosiy</div>
+      <div class="nav-item active" onclick="goTo('dashboard',this)" id="nav-dashboard">
+        <span class="ni">📊</span><span>Dashboard</span>
+        <span class="nav-badge" id="nb-alerts" style="display:none">0</span>
+      </div>
+      <div class="nav-item" onclick="goTo('vitrina',this)" id="nav-vitrina">
+        <span class="ni">🏪</span><span>Vitrina</span>
+      </div>
+      <div class="nav-item" onclick="goTo('kassa',this)" id="nav-kassa">
+        <span class="ni">💳</span><span>Kassa</span>
+      </div>
+      <div class="sb-section admin-only">Ombor</div>
+      <div class="nav-item admin-only" onclick="goTo('mahsulotlar',this)" id="nav-mahsulotlar">
+        <span class="ni">📦</span><span>Mahsulotlar</span>
+      </div>
+      <div class="nav-item admin-only" onclick="goTo('kirim',this)" id="nav-kirim">
+        <span class="ni">📥</span><span>Kirim / Chiqim</span>
+      </div>
+      <div class="sb-section admin-only">Moliya</div>
+      <div class="nav-item admin-only" onclick="goTo('mijoz-qarz',this)" id="nav-mijoz-qarz">
+        <span class="ni">🤝</span><span>Mijoz qarzlari</span>
+        <span class="nav-badge" id="nb-mqarz" style="display:none">0</span>
+      </div>
+      <div class="nav-item admin-only" onclick="goTo('bizning-qarz',this)" id="nav-bizning-qarz">
+        <span class="ni">🏦</span><span>Bizning qarzlar</span>
+      </div>
+      <div class="nav-item admin-only" onclick="goTo('hisobot',this)" id="nav-hisobot">
+        <span class="ni">📈</span><span>Hisobot</span>
+      </div>
+      <div class="sb-section admin-only">Tizim</div>
+      <div class="nav-item admin-only" onclick="goTo('sozlamalar',this)" id="nav-sozlamalar">
+        <span class="ni">⚙️</span><span>Sozlamalar</span>
+      </div>
+    </div>
+    <div class="sb-bottom">
+      <div class="sb-user">
+        <div class="sb-avatar" id="sb-avatar">👤</div>
+        <div class="sb-uinfo">
+          <p id="sb-role-name">Kassir</p>
+          <span id="sb-session">Faol sessiya</span>
+        </div>
+        <button class="sb-logout" onclick="logout()" title="Chiqish">⏏</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div id="topbar-alerts"></div>
+      <div class="topbar-time" id="topbar-time">--:--</div>
+    </div>
+    <div class="content" id="mainContent">
+
+      <div id="page-dashboard" class="ppage">
+        <div id="dash-alerts"></div>
+        <div class="stat-grid">
+          <div class="stat-card green">
+            <div class="sc-icon">💰</div>
+            <div class="sc-label">Bugungi daromad</div>
+            <div class="sc-value" id="ds-daromad">0</div>
+            <div class="sc-sub">so'm</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="sc-icon">📈</div>
+            <div class="sc-label">Sof foyda (bugun)</div>
+            <div class="sc-value" id="ds-foyda">0</div>
+            <div class="sc-sub">so'm</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="sc-icon">🛍️</div>
+            <div class="sc-label">Sotuvlar soni</div>
+            <div class="sc-value" id="ds-sotuvlar">0</div>
+            <div class="sc-sub">bugun</div>
+          </div>
+          <div class="stat-card orange">
+            <div class="sc-icon">📦</div>
+            <div class="sc-label">Ombordagi mahsulot</div>
+            <div class="sc-value" id="ds-mahsulot">0</div>
+            <div class="sc-sub">tur</div>
+          </div>
+          <div class="stat-card red">
+            <div class="sc-icon">🤝</div>
+            <div class="sc-label">Mijoz qarzlari</div>
+            <div class="sc-value" id="ds-mqarz">0</div>
+            <div class="sc-sub">so'm</div>
+          </div>
+          <div class="stat-card orange">
+            <div class="sc-icon">🏦</div>
+            <div class="sc-label">Bizning qarz</div>
+            <div class="sc-value" id="ds-bqarz">0</div>
+            <div class="sc-sub">so'm</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="sbox">
+            <div class="sbox-head"><h3>🕐 Oxirgi sotuvlar</h3></div>
+            <div class="tbl-wrap">
+              <table><thead><tr><th>Vaqt</th><th>Summa</th><th>To'lov</th></tr></thead>
+              <tbody id="ds-sotuvtbl"></tbody></table>
+            </div>
+          </div>
+          <div class="sbox">
+            <div class="sbox-head"><h3>⚠️ Diqqat talab qiluvchi</h3></div>
+            <div class="sbox-body" id="ds-diqqat"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-mahsulotlar" class="ppage" style="display:none">
+        <div class="tab-row">
+          <button class="tab-btn active" onclick="switchTab('m','royxat',this)">📋 Ro'yxat</button>
+          <button class="tab-btn" onclick="switchTab('m','qosh',this)">➕ Qo'shish</button>
+        </div>
+        <div id="m-tab-royxat" class="tab-pane active">
+          <div class="sbox">
+            <div class="sbox-head">
+              <h3>Mahsulotlar (<span id="m-count">0</span> ta)</h3>
+              <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input class="fg input" style="padding-left:30px;min-width:200px" id="m-search" placeholder="Qidirish..." oninput="renderMahsulotlar()">
+                <button class="btn btn-ghost btn-xs" style="margin-left:6px;" onclick="scanToInput('m-search', renderMahsulotlar)" title="QR/shtrix-kod skaner">📷</button>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table>
+                <thead><tr><th>Mahsulot</th><th>Ombor</th><th>Kelish</th><th>Sotish</th><th>Marja</th><th>Muddat</th><th>Holat</th><th></th></tr></thead>
+                <tbody id="m-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div id="m-tab-qosh" class="tab-pane">
+          <div class="sbox">
+            <div class="sbox-head"><h3>➕ Yangi mahsulot</h3></div>
+            <div class="sbox-body">
+              <div class="frow" style="margin-bottom:12px;">
+                <div class="fg"><label>Mahsulot nomi *</label><input id="mn-nom" placeholder="Masalan: Guruch"></div>
+                <div class="fg"><label>Emoji</label><input id="mn-emoji" placeholder="🍚" style="width:70px"></div>
+                <div class="fg"><label>Kategoriya</label>
+                  <select id="mn-kat">
+                    <option>🍞 Non va un</option><option>🥛 Sut mahsuloti</option><option>🥩 Go'sht</option>
+                    <option>🥦 Sabzavot/Meva</option><option>🥤 Ichimlik</option><option>🍬 Shirinlik</option>
+                    <option>🧴 Tozalash</option><option>📦 Boshqa</option>
+                  </select>
+                </div>
+                <div class="fg"><label>Birlik</label>
+                  <select id="mn-birlik"><option>dona</option><option>kg</option><option>g</option><option>litr</option><option>ml</option><option>paket</option><option>quti</option></select>
+                </div>
+              </div>
+              <div class="frow" style="margin-bottom:12px;">
+                <div class="fg"><label>Kelish narxi * (so'm)</label>
+                  <input id="mn-kelish" type="number" min="0" placeholder="0" oninput="autoMarkup()" style="min-width:150px">
+                </div>
+                <div class="fg"><label>Sotish narxi (avtomatik +30%)</label>
+                  <input id="mn-sotish" type="number" min="0" placeholder="Avtomatik hisoblanadi" style="min-width:180px;border-color:var(--accent);">
+                </div>
+                <div class="fg"><label>Min. miqdor (ogohlantirish)</label>
+                  <input id="mn-min" type="number" min="0" placeholder="5" style="width:100px">
+                </div>
+              </div>
+              <div class="frow" style="margin-bottom:16px;">
+                <div class="fg"><label>Yaroqlilik muddati (sana)</label>
+                  <input id="mn-muddat" type="date">
+                </div>
+                <div class="fg"><label>Shtrix-kod / QR ma'lumot</label>
+                  <div style="display:flex;gap:6px;">
+                    <input id="mn-barcode" placeholder="Ixtiyoriy" style="min-width:160px;flex:1;">
+                    <button class="btn btn-ghost btn-xs" onclick="scanForNewProduct()" title="QR/shtrix-kod skaner">📷</button>
+                  </div>
+                </div>
+              </div>
+              <button class="btn btn-accent" onclick="mahsulotQosh()">➕ Mahsulot qo'shish</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-vitrina" class="ppage" style="display:none">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+          <div class="search-wrap" style="flex:1">
+            <span class="search-icon">🔍</span>
+            <input style="padding-left:30px;width:100%" id="v-search" placeholder="Mahsulot qidirish..." oninput="renderVitrina()">
+          </div>
+          <button class="btn btn-accent btn-xs" onclick="scanForVitrina()" title="QR/shtrix-kod skaner — savatga avtomatik qo'shiladi">📷 Skaner</button>
+          <select id="v-kat" onchange="renderVitrina()" style="background:var(--surf);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:13px;outline:none;">
+            <option value="">Barcha kategoriyalar</option>
+            <option>🍞 Non va un</option><option>🥛 Sut mahsuloti</option><option>🥩 Go'sht</option>
+            <option>🥦 Sabzavot/Meva</option><option>🥤 Ichimlik</option><option>🍬 Shirinlik</option>
+            <option>🧴 Tozalash</option><option>📦 Boshqa</option>
+          </select>
+        </div>
+        <div class="vitrina-grid" id="vitrina-grid"></div>
+      </div>
+
+      <div id="page-kassa" class="ppage" style="display:none">
+        <div class="kassa-layout">
+          <div class="kassa-left">
+            <div class="sbox">
+              <div class="sbox-head"><h3>🛒 Mahsulot qo'shish</h3></div>
+              <div class="sbox-body">
+                <div class="frow" style="margin-bottom:10px">
+                  <div class="fg" style="flex:1"><label>Mahsulot</label>
+                    <select id="ka-m" onchange="kassaNarxSet()" style="width:100%"><option value="">-- Tanlang --</option></select>
+                  </div>
+                  <div class="fg"><label>Miqdor</label><input id="ka-miq" type="number" value="1" min="0.001" step="0.001" style="width:90px"></div>
+                  <div class="fg"><label>Narx</label><input id="ka-narx" type="number" min="0" style="width:120px"></div>
+                  <button class="btn btn-accent" onclick="kassaAdd()">➕ Qo'sh</button>
+                </div>
+                <div style="background:var(--surf2);border-radius:10px;padding:12px;border:1px solid var(--border);">
+                  <div style="font-size:12px;font-weight:600;color:var(--text3);margin-bottom:8px;">⚖️ TAROZI — vazn kiritish</div>
+                  <div class="tarozi-display" style="padding:12px;margin-bottom:8px;">
+                    <div class="tarozi-num" id="tarozi-kg">0.000</div>
+                    <div class="tarozi-unit">kg</div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <button class="btn btn-ghost btn-sm" onclick="taroziAdd(0.1)">+100g</button>
+                    <button class="btn btn-ghost btn-sm" onclick="taroziAdd(0.25)">+250g</button>
+                    <button class="btn btn-ghost btn-sm" onclick="taroziAdd(0.5)">+500g</button>
+                    <button class="btn btn-ghost btn-sm" onclick="taroziAdd(1)">+1kg</button>
+                    <button class="btn btn-red btn-sm" onclick="taroziReset()">Nol</button>
+                    <button class="btn btn-accent btn-sm" onclick="taroziUse()">Kassaga ➡️</button>
+                  </div>
+                  <div style="margin-top:6px;font-size:12px;color:var(--text3)">Yoki qo'lda kiriting: <input id="tarozi-input" type="number" min="0" step="0.001" placeholder="0.000" style="width:80px;background:var(--surf3);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:12px;outline:none" oninput="taroziManual()"> kg</div>
+                </div>
+              </div>
+            </div>
+            <div class="sbox">
+              <div class="sbox-head">
+                <h3>🧾 Chek (<span id="ka-count">0</span> ta mahsulot)</h3>
+                <button class="btn btn-red btn-sm" onclick="kassaClear()">🗑️ Tozala</button>
+              </div>
+              <div id="ka-items" style="padding:8px"></div>
+            </div>
+          </div>
+          <div class="kassa-right">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">💰 To'lov</div>
+              <div class="total-line"><span>Jami:</span><span id="ka-jami" style="font-family:'JetBrains Mono',monospace;font-weight:700">0 so'm</span></div>
+              <div class="total-line">
+                <span>Chegirma:</span>
+                <div style="display:flex;align-items:center;gap:4px">
+                  <input id="ka-cheg" type="number" value="0" min="0" style="width:80px;background:var(--surf2);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-size:12px;outline:none" oninput="calcKassaTotal()"> <span>so'm</span>
+                </div>
+              </div>
+              <div class="total-line big"><span>To'lanishi:</span><span id="ka-tolash">0 so'm</span></div>
+            </div>
+            <div style="margin-top:10px">
+              <div style="font-size:11px;font-weight:600;color:var(--text3);margin-bottom:4px">TO'LOV USULI</div>
+              <select id="ka-usul" onchange="toggleKassaMijozSelect()" style="width:100%;margin-bottom:10px">
+                <option value="naqd">💵 Naqd pul</option>
+                <option value="karta">💳 Plastik karta</option>
+                <option value="qarz">🤝 Nasiya / Qarz</option>
+              </select>
+              <div id="ka-mijoz-group" style="display:none;margin-bottom:10px">
+                <div style="font-size:11px;font-weight:600;color:var(--text3);margin-bottom:4px">MIJOZNI TANLANG (Nasiya uchun)</div>
+                <select id="ka-mijoz" style="width:100%"><option value="">-- Mijozni tanlang --</option></select>
+              </div>
+              <button class="btn btn-accent" style="width:100%;padding:12px;justify-content:center;font-size:15px;" onclick="sotuvQil()">🛒 Sotuvni yakunlash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-kirim" class="ppage" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="sbox">
+            <div class="sbox-head"><h3>📥 Omborgi Kirim (Mahsulot qabul qilish)</h3></div>
+            <div class="sbox-body">
+              <div class="fg" style="margin-bottom:10px"><label>Mahsulotni tanlang</label>
+                <select id="ki-m" style="width:100%"><option value="">-- Tanlang --</option></select>
+              </div>
+              <div class="frow" style="margin-bottom:12px">
+                <div class="fg"><label>Miqdori</label><input id="ki-miq" type="number" min="0.001" placeholder="0"></div>
+                <div class="fg"><label>Hamkor (Yetkazib beruvchi)</label>
+                  <select id="ki-hamkor"><option value="Konsignatsiya">Konsignatsiya</option><option value="Asosiy Yetkazib beruvchi">Asosiy Yetkazib beruvchi</option><option value="Naqd bozor">Naqd bozor</option></select>
+                </div>
+              </div>
+              <div class="fg" style="margin-bottom:12px"><label>To'lov holati</label>
+                <select id="ki-tolov-turi" onchange="toggleKirimQarzG()"><option value="tolandi">✅ To'liq to'landi (Naqd/Karta)</option><option value="qarz">❌ Biz qarz bo'ldik (Nasiya)</option></select>
+              </div>
+              <div id="ki-qarz-g" style="display:none;margin-bottom:12px;background:var(--surf2);padding:10px;border-radius:8px;border:1px solid var(--border)">
+                <div class="fg"><label>Yetkazib beruvchi nomi (Baza uchun)</label><input id="ki-y-nom" placeholder="Masalan: Asror aka optom"></div>
+              </div>
+              <button class="btn btn-accent" onclick="kirimQil()">📥 Kirimni saqlash</button>
+            </div>
+          </div>
+          <div class="sbox">
+            <div class="sbox-head"><h3>💸 Chiqim (Do'kon xarajatlari)</h3></div>
+            <div class="sbox-body">
+              <div class="fg" style="margin-bottom:10px"><label>Xarajat turi</label>
+                <select id="ch-tur"><option>Arenda / Ijara</option><option>Oylik / Ish haqi</option><option>Soliqlar</option><option>Kommunal (Svet/Gaz/Internet)</option><option>Buzilgan/Yaroqsiz mahsulot</option><option>Boshqa xarajat</option></select>
+              </div>
+              <div class="fg" style="margin-bottom:10px"><label>Summa (so'm)</label><input id="ch-summa" type="number" min="0" placeholder="0"></div>
+              <div class="fg" style="margin-bottom:12px"><label>Izoh</label><input id="ch-izoh" placeholder="Batafsil ma'lumot..."></div>
+              <button class="btn btn-red" onclick="chiqimQil()">💸 Chiqimni saqlash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-mijoz-qarz" class="ppage" style="display:none">
+        <div class="sbox">
+          <div class="sbox-head"><h3>➕ Yangi Mijoz (Nasiya oluvchi) qo'shish</h3></div>
+          <div class="sbox-body">
+            <div class="frow">
+              <div class="fg"><label>Mijoz ismi *</label><input id="mq-nom" placeholder="Masalan: Sardor Tolipov"></div>
+              <div class="fg"><label>Telefon raqami</label><input id="mq-tel" placeholder="+998901234567"></div>
+              <div class="fg"><label>Limit (Maksimal qarz) so'm</label><input id="mq-limit" type="number" value="1000000"></div>
+              <button class="btn btn-accent" onclick="mijozQosh()">➕ Mijozni saqlash</button>
+            </div>
+          </div>
+        </div>
+        <div class="sbox">
+          <div class="sbox-head"><h3>🤝 Nasiyachilar ro'yxati va qarz holati</h3></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Mijoz</th><th>Telefon</th><th>Maks. Limit</th><th>Amaldagi qarz</th><th>Holat / Progress</th><th></th></tr></thead>
+              <tbody id="mq-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-bizning-qarz" class="ppage" style="display:none">
+        <div class="sbox">
+          <div class="sbox-head"><h3>🏦 Bizning optomchilardan qarzdorligimiz</h3></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Yetkazib beruvchi / Hamkor</th><th>Qarz summasi</th><th>Oxirgi yangilanish</th><th></th></tr></thead>
+              <tbody id="bq-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-hisobot" class="ppage" style="display:none">
+        <div class="sbox">
+          <div class="sbox-head">
+            <h3>📈 Umumiy Moliyaviiy Hisobotlar</h3>
+            <button class="btn btn-ghost btn-sm" onclick="renderHisobot()">🔄 Yangilash</button>
+          </div>
+          <div class="sbox-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+              <div style="background:var(--surf2);padding:12px;border-radius:10px;border:1px solid var(--border)">
+                <div style="font-size:11px;color:var(--text3)">JAMI SOTUVLAR (KASSA)</div>
+                <div style="font-size:20px;font-weight:700;color:var(--white);font-family:'JetBrains Mono'" id="rep-kassa">0</div>
+              </div>
+              <div style="background:var(--surf2);padding:12px;border-radius:10px;border:1px solid var(--border)">
+                <div style="font-size:11px;color:var(--text3)">UMUMIY DO'KON XARAJATLARI</div>
+                <div style="font-size:20px;font-weight:700;color:var(--red);font-family:'JetBrains Mono'" id="rep-chiqim">0</div>
+              </div>
+              <div style="background:var(--surf2);padding:12px;border-radius:10px;border:1px solid var(--border)">
+                <div style="font-size:11px;color:var(--text3)">KASSADAGI NAQD/KARTA TOVALAR</div>
+                <div style="font-size:20px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono'" id="rep-sof">0</div>
+              </div>
+            </div>
+            <div style="font-size:13px;font-weight:700;color:var(--white);margin-bottom:8px">📜 Barcha Tranzaksiyalar (Sotuvlar va Xarajatlar tarixi)</div>
+            <div class="tbl-wrap" style="max-height:300px;overflow-y:auto">
+              <table>
+                <thead><tr><th>Sana / Vaqt</th><th>Tur</th><th>Ma'lumot / Izoh</th><th>Summa</th></tr></thead>
+                <tbody id="rep-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-sozlamalar" class="ppage" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="sbox">
+            <div class="sbox-head"><h3>⚙️ Umumiy Sozlamalar</h3></div>
+            <div class="sbox-body">
+              <div class="fg" style="margin-bottom:12px"><label>Do'kon / Savdo markazi nomi</label><input id="sz-shopname" placeholder="Supermarket"></div>
+              <button class="btn btn-accent" onclick="saveSettings()">⚙️ Sozlamalarni saqlash</button>
+            </div>
+          </div>
+          <div class="sbox">
+            <div class="sbox-head"><h3>🔐 Xavfsizlik & PIN kodlar</h3></div>
+            <div class="sbox-body">
+              <div class="frow" style="margin-bottom:10px">
+                <div class="fg"><label>Eski Admin PIN</label><input id="pin-eski" type="password" maxlength="4" style="width:100px"></div>
+                <div class="fg"><label>Yangi Admin PIN</label><input id="pin-yangi" type="password" maxlength="4" style="width:100px"></div>
+              </div>
+              <div class="fg" style="margin-bottom:12px"><label>Kassir PIN-kodi (Yangi)</label><input id="pin-kassir" type="password" maxlength="4" style="width:110px"></div>
+              <button class="btn btn-blue" onclick="changePins()">🔐 PIN kodlarni yangilash</button>
+            </div>
+          </div>
+        </div>
+        <div class="sbox" style="border-color:var(--red)">
+          <div class="sbox-head" style="background:var(--red-bg)"><h3 style="color:var(--red)">⚠️ Xavfli hudud (Tizimni tozalash)</h3></div>
+          <div class="sbox-body">
+            <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Diqqat! Ushbu amaliyot do'kondagi barcha mahsulotlar, qarzlar va foyda tariqasini Firebase bulutli bazasidan butunlay yo'q qiladi.</p>
+            <button class="btn btn-red" onclick="dataReset()">🗑️ Barcha ma'lumotlarni bulutdan o'chirish</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="chek-modal" id="chekModal" onclick="closeChek()">
+  <div class="chek-paper" onclick="event.stopPropagation()">
+    <div class="chek-title" id="ch-p-shop">SUPERMARKET</div>
+    <div class="chek-sub">Savdo cheki</div>
+    <div style="font-size:10px;color:#444;" id="ch-p-meta">Sana: --/--/-- Vaqt: --:--</div>
+    <div id="ch-p-role" style="font-size:10px;color:#444;">Kassir: Xodim</div>
+    <div class="chek-divider"></div>
+    <div id="ch-p-items"></div>
+    <div class="chek-divider"></div>
+    <div class="chek-row"><span>Jami:</span><span id="ch-p-jami">0</span></div>
+    <div class="chek-row"><span>Chegirma:</span><span id="ch-p-cheg">0</span></div>
+    <div class="chek-total"><span>TO'LANDI:</span><span id="ch-p-tolandi">0</span></div>
+    <div class="chek-row"><span id="ch-p-tur-label">To'lov turi:</span><span id="ch-p-tur">Naqd</span></div>
+    <div class="chek-divider"></div>
+    <div class="chek-qr">📱</div>
+    <div class="chek-footer">Xaridingiz uchun rahmat!<br>Do'kon Pro tizimi</div>
+    <button class="btn btn-ghost btn-sm" style="width:100%;margin-top:12px;background:#111;color:#fff;" onclick="window.print()">🖨️ Chop etish / Print</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="qarzModal">
+  <div class="modal-box">
+    <h2 id="qm-title">Qarzni uzish</h2>
+    <div class="fg" style="margin-bottom:12px"><label>To'lanayotgan summa (so'm)</label><input id="qm-summa" type="number" min="0"></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeQarzModal()">Yopish</button>
+      <button class="btn btn-accent" id="qm-save-btn">✅ Saqlash</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<div class="modal-overlay" id="qrModal">
+  <div class="modal-box" style="max-width:380px;">
+    <h2>📷 QR / Shtrix-kod skaner</h2>
+    <div id="qr-reader" style="width:100%;border-radius:10px;overflow:hidden;margin:12px 0;background:#000;min-height:240px;"></div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:14px;" id="qr-hint">Kamerani shtrix-kod/QR-kodga yo'naltiring...</div>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="closeQrScanner()">Yopish</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+
+<script>
+// ════════════════════════════════════════════════
+// QR / SHTRIX-KOD SKANER
+// ════════════════════════════════════════════════
+let html5Qr = null;
+let qrBusy = false;
+
+function openQrScanner(onResult) {
+  if(typeof Html5Qrcode === 'undefined') { toast('❌ Skaner kutubxonasi yuklanmadi, internetni tekshiring', 'err'); return; }
+  qrBusy = false;
+  document.getElementById('qrModal').classList.add('open');
+  document.getElementById('qr-hint').innerText = "Kamerani shtrix-kod/QR-kodga yo'naltiring...";
+  html5Qr = new Html5Qrcode("qr-reader");
+  html5Qr.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 230 },
+    (decodedText) => {
+      if(qrBusy) return;
+      qrBusy = true;
+      closeQrScanner();
+      onResult(decodedText);
+    },
+    () => {} // skanlanmagan kadrlar uchun, xato emas
+  ).catch((err) => {
+    document.getElementById('qr-hint').innerText = "❌ Kameraga ruxsat berilmadi yoki topilmadi: " + err;
+  });
+}
+
+function closeQrScanner() {
+  document.getElementById('qrModal').classList.remove('open');
+  if(html5Qr) {
+    html5Qr.stop().then(() => html5Qr.clear()).catch(() => {});
+    html5Qr = null;
+  }
+}
+
+// Oddiy qidiruv maydoniga skanerlash (mahsulotlar ro'yxati)
+function scanToInput(inputId, afterFn) {
+  openQrScanner((text) => {
+    document.getElementById(inputId).value = text;
+    if(afterFn) afterFn();
+    toast('📷 Skanerlandi: ' + text);
+  });
+}
+
+// Yangi mahsulot qo'shish formasida skanerlash: mavjud bo'lsa zaxiraga qo'shadi, yo'q bo'lsa yangi uchun maydonni to'ldiradi
+function scanForNewProduct() {
+  openQrScanner((text) => {
+    const mavjud = S.mahsulotlar.find(m => m.barcode && m.barcode === text);
+    if(mavjud) {
+      const qoshish = prompt(`✅ Bu kod "${mavjud.nom}" mahsulotiga tegishli.\nOmborga qancha ${mavjud.birlik} qo'shilsin?`, "1");
+      const son = parseFloat(qoshish);
+      if(son > 0) {
+        mavjud.ombor += son;
+        save();
+        toast(`✅ "${mavjud.nom}" omboriga ${son} ${mavjud.birlik} qo'shildi!`);
+        renderMahsulotlar();
+      }
+    } else {
+      document.getElementById('mn-barcode').value = text;
+      document.getElementById('mn-nom').focus();
+      toast('📷 Yangi kod aniqlandi — mahsulot ma\'lumotlarini kiriting');
+    }
+  });
+}
+
+// Kassa/vitrinada skanerlash: mavjud mahsulot bo'lsa to'g'ridan-to'g'ri savatga (kassaga) qo'shadi
+function scanForVitrina() {
+  openQrScanner((text) => {
+    const m = S.mahsulotlar.find(x => x.barcode && x.barcode === text);
+    if(!m) {
+      document.getElementById('v-search').value = text;
+      renderVitrina();
+      toast('⚠️ Bu kodga mos mahsulot topilmadi, qidiruvga qo\'yildi', 'warn');
+      return;
+    }
+    if(m.ombor <= 0) { toast(`⚠️ "${m.nom}" omborda yo'q!`, 'err'); return; }
+    goTo('kassa', document.getElementById('nav-kassa'));
+    document.getElementById('ka-m').value = m.nom;
+    kassaNarxSet();
+    kassaAdd();
+    toast(`✅ "${m.nom}" savatga avtomatik qo'shildi!`);
+  });
+}
+
+
+let S = {
+  shopName: "Supermarket",
+  pins: { admin: "1234", kassir: "0000" },
+  mahsulotlar: [],
+  sotuvlar: [],
+  mijozQarz: [],
+  bizningQarz: []
+};
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCRyP1sfxN4-SdJOPD6_KVeKV0Pgd9O7Nw",
+  authDomain: "dokon-pro-e0f49.firebaseapp.com",
+  databaseURL: "https://dokon-pro-e0f49-default-rtdb.firebaseio.com",
+  projectId: "dokon-pro-e0f49",
+  storageBucket: "dokon-pro-e0f49.firebasestorage.app",
+  messagingSenderId: "60221324086",
+  appId: "1:60221324086:web:0c813c89c50cdc0e209197",
+  measurementId: "G-733T933V4N"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+const DB_BASE = firebaseConfig.databaseURL; // REST uchun bazaviy manzil
+let pollTimer = null;     // REST poll-sinxronlash uchun interval
+let isRegisterMode = false;
+let lastDataJson = null;  // takror render qilmaslik uchun
+
+// ── REST YORDAMCHI FUNKSIYALAR (WebSocket o'rniga oddiy HTTPS) ──
+async function dbRestGet(path) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(`${DB_BASE}/${path}.json?auth=${token}`);
+  if(!res.ok) {
+    const err = new Error('DB GET xato: ' + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+async function dbRestSet(path, value) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(`${DB_BASE}/${path}.json?auth=${token}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value)
+  });
+  if(!res.ok) {
+    const err = new Error('DB SET xato: ' + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+// ── FILIAL REGISTER / LOGIN REJIMINI ALMASHTIRISH ──
+function toggleFilialMode(e) {
+  if(e) e.preventDefault();
+  isRegisterMode = !isRegisterMode;
+  document.getElementById('fl-shopname-wrap').style.display = isRegisterMode ? '' : 'none';
+  document.getElementById('fl-submit-btn').innerText = isRegisterMode ? "Ro'yxatdan o'tish" : "Kirish";
+  document.getElementById('fl-submit-btn').onclick = isRegisterMode ? filialRegister : filialLogin;
+  document.getElementById('filial-sub').innerText = isRegisterMode ? "Yangi filial hisobini yarating" : "Do'koningiz hisobiga kiring";
+  document.getElementById('fl-toggle').innerText = isRegisterMode ? "Hisobim bor, kirish" : "Ro'yxatdan o'tish";
+  document.getElementById('filialErr').innerText = '';
+}
+
+function filialLogin() {
+  const email = document.getElementById('fl-email').value.trim();
+  const pass = document.getElementById('fl-pass').value;
+  const errEl = document.getElementById('filialErr');
+  errEl.innerText = '';
+  if(!email || !pass) { errEl.innerText = "❌ Email va parolni kiriting"; return; }
+  auth.signInWithEmailAndPassword(email, pass)
+    .catch((err) => { errEl.innerText = "❌ " + filialErrText(err); });
+}
+
+function filialRegister() {
+  const email = document.getElementById('fl-email').value.trim();
+  const pass = document.getElementById('fl-pass').value;
+  const shopName = document.getElementById('fl-shopname').value.trim() || "Yangi Filial";
+  const errEl = document.getElementById('filialErr');
+  errEl.innerText = '';
+  if(!email || !pass) { errEl.innerText = "❌ Email va parolni kiriting"; return; }
+  if(pass.length < 6) { errEl.innerText = "❌ Parol kamida 6 belgidan iborat bo'lishi kerak"; return; }
+  auth.createUserWithEmailAndPassword(email, pass)
+    .then(async (cred) => {
+      const initData = {
+        shopName: shopName,
+        pins: { admin: "1234", kassir: "0000" },
+        mahsulotlar: [], sotuvlar: [], mijozQarz: [], bizningQarz: []
+      };
+      await dbRestSet("filiallar/" + cred.user.uid, initData);
+    })
+    .catch((err) => { errEl.innerText = "❌ " + (err.message.includes('DB') ? err.message : filialErrText(err)); });
+}
+
+function filialErrText(err) {
+  const map = {
+    'auth/invalid-email': "Email manzili noto'g'ri",
+    'auth/user-not-found': "Bu email bilan filial topilmadi",
+    'auth/wrong-password': "Parol noto'g'ri",
+    'auth/email-already-in-use': "Bu email allaqachon ro'yxatdan o'tgan",
+    'auth/weak-password': "Parol juda zaif (kamida 6 belgi)",
+    'auth/invalid-credential': "Email yoki parol noto'g'ri",
+    'auth/network-request-failed': "Internet aloqasi yo'q"
+  };
+  return map[err.code] || err.message;
+}
+
+function filialLogout(e) {
+  if(e) e.preventDefault();
+  if(pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  currentUser = null;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('loginScreen').style.display = 'none';
+  auth.signOut();
+}
+
+// ── ASOSIY MA'LUMOT YANGILASH FUNKSIYASI (REST orqali) ──
+function applyCloudData(cloudData) {
+  if (cloudData) {
+    S = cloudData;
+    if (!S.mahsulotlar) S.mahsulotlar = [];
+    if (!S.sotuvlar) S.sotuvlar = [];
+    if (!S.mijozQarz) S.mijozQarz = [];
+    if (!S.bizningQarz) S.bizningQarz = [];
+    if (!S.pins) S.pins = { admin: "1234", kassir: "0000" };
+    if (!S.shopName) S.shopName = "Supermarket";
+  }
+  document.getElementById('sb-shopname').innerText = S.shopName;
+  if(currentUser) {
+    renderDashboard();
+    renderMahsulotlar();
+    renderVitrina();
+    refreshSelects();
+    renderMijozQarz();
+    renderBizningQarz();
+    renderHisobot();
+    checkAlerts();
+  }
+}
+
+async function startFilialSession(uid) {
+  const filialScreen = document.getElementById('filialScreen');
+  const loginScreen = document.getElementById('loginScreen');
+  const loader = document.getElementById('fbLoaderOverlay');
+  const loaderText = loader.querySelector('div:last-child');
+
+  window.currentUid = uid;
+  filialScreen.style.display = 'none';
+  loader.style.display = 'flex';
+  if(loaderText) loaderText.innerText = 'Bulutli baza bilan ulanmoqda...';
+
+  try {
+    let cloudData = await dbRestGet("filiallar/" + uid);
+    if(!cloudData) {
+      await dbRestSet("filiallar/" + uid, S);
+      cloudData = S;
+    }
+    lastDataJson = JSON.stringify(cloudData);
+    applyCloudData(cloudData);
+
+    loader.style.display = 'none';
+    loginScreen.style.display = 'flex';
+
+    // PERIODIK SINXRONLASH (WebSocket o'rniga, har 5 soniyada)
+    if(pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try {
+        const fresh = await dbRestGet("filiallar/" + uid);
+        const freshJson = JSON.stringify(fresh);
+        if(fresh && freshJson !== lastDataJson) {
+          lastDataJson = freshJson;
+          applyCloudData(fresh);
+        }
+      } catch(e) { console.error('Poll xato:', e); }
+    }, 5000);
+  } catch(error) {
+    console.error("Firebase ma'lumot yuklashda xatolik:", error);
+    loader.style.display = 'none';
+    filialScreen.style.display = 'flex';
+    document.getElementById('filialErr').innerText = "❌ DB XATO: " + error.message;
+  }
+}
+
+// ── AUTH HOLATI KUZATUVI: filial sessiyasiga qarab oqimni boshqaradi ──
+auth.onAuthStateChanged((user) => {
+  const filialScreen = document.getElementById('filialScreen');
+  const loginScreen = document.getElementById('loginScreen');
+  const loader = document.getElementById('fbLoaderOverlay');
+
+  if(user) {
+    startFilialSession(user.uid);
+  } else {
+    if(pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    loader.style.display = 'none';
+    loginScreen.style.display = 'none';
+    document.getElementById('app').classList.remove('visible');
+    filialScreen.style.display = 'flex';
+  }
+});
+
+window.addEventListener('error', function(e) {
+  const loader = document.getElementById('fbLoaderOverlay');
+  const loaderText = loader.querySelector('div:last-child');
+  if(loaderText && loader.style.display !== 'none') loaderText.innerText = 'JS XATO: ' + e.message;
+});
+
+// BULUTGA SAQLASH FUNKSIYASI (REST PUT orqali)
+function save() {
+  if(!window.currentUid) return;
+  dbRestSet("filiallar/" + window.currentUid, S)
+    .then(() => { lastDataJson = JSON.stringify(S); console.log("Bulutli ma'lumotlar yangilandi."); })
+    .catch((err) => {
+      console.error("Saqlashda xato:", err);
+      toast("❌ Bulutga saqlanmadi!", "err");
+    });
+}
+
+// BARCHASINI O'CHIRISH
+function dataReset() {
+  if(!confirm('⚠️ BARCHA MA\'LUMOTLAR BULUTDAN O\'CHIB KETADI! Tasdiqlaysizmi?')) return;
+  if(!confirm('Ikkinchi marta tasdiqlash: Haqiqatan ham o\'chirmoqchimisiz?')) return;
+  S = {
+    shopName: "Supermarket",
+    pins: { admin: "1234", kassir: "0000" },
+    mahsulotlar: [],
+    sotuvlar: [],
+    mijozQarz: [],
+    bizningQarz: []
+  };
+  if(window.currentUid) dbRestSet("filiallar/" + window.currentUid, S).then(() => location.reload());
+}
+
+// ════════════════════════════════════════════════
+// TIZIM DEKLARATSIYALARI (ESKI FUNKSIYALAR)
+// ════════════════════════════════════════════════
+let currentUser = null; 
+let pinProgress = "";
+let kassaCart = [];
+let activeTaroziKg = 0.000;
+let activeMijozIndexForPay = null;
+let activeBizningQarzIndexForPay = null;
+
+// TIME & DATECLOCK
+setInterval(()=>{
+  const n = new Date();
+  const tStr = String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
+  const d = document.getElementById('topbar-time');
+  if(d) d.innerText = tStr;
+},1000);
+
+// TOAST SYSTEM
+function toast(msg, type='ok') {
+  const c = document.getElementById('toast');
+  if(!c) return;
+  const item = document.createElement('div');
+  item.className = `toast-item ${type}`;
+  item.innerHTML = `<span>${type==='ok'?'✅':type==='err'?'❌':'⚠️'}</span> <span>${msg}</span>`;
+  c.appendChild(item);
+  setTimeout(()=>item.remove(), 3000);
+}
+
+// LOGIN SCREEN METHODS
+function toggleRole() {
+  const lbl = document.getElementById('role-label');
+  const icon = document.getElementById('role-icon');
+  if(lbl.innerText.includes('Kassir')) {
+    lbl.innerText = "Admin sifatida kirish";
+    icon.innerText = "🔑";
+  } else {
+    lbl.innerText = "Kassir sifatida kirish";
+    icon.innerText = "👤";
+  }
+  pinClear();
+}
+
+function pinPress(num) {
+  if(pinProgress.length >= 4) return;
+  pinProgress += num;
+  updatePinDots();
+  if(pinProgress.length === 4) {
+    setTimeout(checkLogin, 200);
+  }
+}
+
+function pinClear() { pinProgress = ""; updatePinDots(); document.getElementById('loginErr').innerText=""; }
+function pinDel() { pinProgress = pinProgress.slice(0,-1); updatePinDots(); }
+function updatePinDots() {
+  for(let i=0; i<4; i++) {
+    const dot = document.getElementById(`d${i}`);
+    if(dot) {
+      if(i < pinProgress.length) dot.classList.add('filled');
+      else dot.classList.remove('filled');
+    }
+  }
+}
+
+function checkLogin() {
+  const isKassirMode = document.getElementById('role-label').innerText.includes('Kassir');
+  if(isKassirMode) {
+    if(pinProgress === S.pins.kassir) loginSuccess('kassir');
+    else loginFail();
+  } else {
+    if(pinProgress === S.pins.admin) loginSuccess('admin');
+    else loginFail();
+  }
+}
+
+function loginFail() {
+  document.getElementById('loginErr').innerText = "❌ PIN-kod noto'g'ri! Qayta urinib ko'ring.";
+  pinProgress = ""; updatePinDots();
+}
+
+function loginSuccess(role) {
+  currentUser = role;
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('sb-role-name').innerText = role === 'admin' ? "Administrator" : "Kassir";
+  document.getElementById('sb-avatar').innerText = role === 'admin' ? "👑" : "👤";
+  
+  if(role === 'kassir') {
+    document.querySelectorAll('.admin-only').forEach(el=>el.style.display='none');
+    goTo('vitrina', document.getElementById('nav-vitrina'));
+  } else {
+    document.querySelectorAll('.admin-only').forEach(el=>el.style.display='');
+    goTo('dashboard', document.getElementById('nav-dashboard'));
+  }
+  
+  // Ma'lumotlarni render qilish
+  renderDashboard();
+  renderMahsulotlar();
+  renderVitrina();
+  refreshSelects();
+  renderMijozQarz();
+  renderBizningQarz();
+  renderHisobot();
+  checkAlerts();
+  toast(`👋 Tizimga xush kelibsiz, ${role}!`);
+}
+
+function logout() {
+  currentUser = null;
+  pinProgress = "";
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('loginScreen').style.display = 'flex';
+  pinClear();
+}
+
+// NAVIGATION
+function goTo(pageId, btnEl) {
+  document.querySelectorAll('.ppage').forEach(p=>p.style.display='none');
+  const p = document.getElementById(`page-${pageId}`);
+  if(p) p.style.display = 'block';
+  
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  if(btnEl) btnEl.classList.add('active');
+  
+  document.getElementById('topbar-title').innerText = pageId.toUpperCase();
+}
+
+function switchTab(prefix, tabId, btn) {
+  document.querySelectorAll(`[id^="${prefix}-tab-"]`).forEach(t=>t.style.display='none');
+  const target = document.getElementById(`${prefix}-tab-${tabId}`);
+  if(target) target.style.display = 'block';
+  
+  btn.parentElement.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ════════════════════════════════════════════════
+// CORE FUNCTIONS (DASHBOARD & PRODUCTS)
+// ════════════════════════════════════════════════
+function renderDashboard() {
+  const bugun = new Date().toISOString().split('T')[0];
+  let d_jami = 0, f_jami = 0, s_soni = 0;
+  
+  S.sotuvlar.forEach(s=>{
+    if(s.sana === bugun) {
+      d_jami += s.tolandi;
+      s_soni++;
+      let s_tannarx = 0;
+      s.savdo.forEach(item=>{
+        const m = S.mahsulotlar.find(x=>x.nom===item.nom);
+        if(m) s_tannarx += (m.kelish * item.miqdor);
+      });
+      f_jami += (s.tolandi - s_tannarx);
+    }
+  });
+  
+  let mq_jami = S.mijozQarz.reduce((a,b)=>a+b.qarz, 0);
+  let bq_jami = S.bizningQarz.reduce((a,b)=>a+b.qarz, 0);
+  
+  document.getElementById('ds-daromad').innerText = d_jami.toLocaleString();
+  document.getElementById('ds-foyda').innerText = f_jami.toLocaleString();
+  document.getElementById('ds-sotuvlar').innerText = s_soni;
+  document.getElementById('ds-mahsulot').innerText = S.mahsulotlar.length;
+  document.getElementById('ds-mqarz').innerText = mq_jami.toLocaleString();
+  document.getElementById('ds-bqarz').innerText = bq_jami.toLocaleString();
+  
+  // Oxirgi sotuvlar jadvali
+  const tbody = document.getElementById('ds-sotuvtbl');
+  tbody.innerHTML = S.sotuvlar.slice(-5).reverse().map(s=>`
+    <tr>
+      <td>${s.vaqt}</td>
+      <td style="font-family:'JetBrains Mono';font-weight:600">${s.tolandi.toLocaleString()}</td>
+      <td><span class="badge ${s.usul==='naqd'?'b-green':s.usul==='karta'?'b-blue':'b-red'}">${s.usul}</span></td>
+    </tr>
+  `).join('');
+}
+
+function autoMarkup() {
+  const k = parseFloat(document.getElementById('mn-kelish').value) || 0;
+  if(k>0) document.getElementById('mn-sotish').value = Math.round(k * 1.3);
+}
+
+function mahsulotQosh() {
+  const nom = document.getElementById('mn-nom').value.trim();
+  const emoji = document.getElementById('mn-emoji').value.trim() || "📦";
+  const kat = document.getElementById('mn-kat').value;
+  const birlik = document.getElementById('mn-birlik').value;
+  const kelish = parseFloat(document.getElementById('mn-kelish').value) || 0;
+  const sotish = parseFloat(document.getElementById('mn-sotish').value) || 0;
+  const min = parseFloat(document.getElementById('mn-min').value) || 5;
+  const muddat = document.getElementById('mn-muddat').value;
+  const barcode = document.getElementById('mn-barcode').value.trim();
+  
+  if(!nom || kelish<=0 || sotish<=0) { toast("⚠️ Yulduzcha (*) qo'yilgan kataklarni to'ldiring!", "warn"); return; }
+  
+  S.mahsulotlar.push({nom, emoji, kat, birlik, kelish, sotish, ombor:0, min, muddat, barcode});
+  save();
+  toast("📦 Mahsulot muvaffaqiyatli qo'shildi!");
+  
+  // Tozalash
+  ['mn-nom','mn-emoji','mn-kelish','mn-sotish','mn-barcode'].forEach(id=>document.getElementById(id).value='');
+  switchTab('m','royxat', document.querySelector('.tab-row .tab-btn'));
+}
+
+function renderMahsulotlar() {
+  const q = document.getElementById('m-search').value.toLowerCase();
+  const tbody = document.getElementById('m-tbody');
+  document.getElementById('m-count').innerText = S.mahsulotlar.length;
+  
+  const f = S.mahsulotlar.filter(m=>m.nom.toLowerCase().includes(q) || m.barcode?.toLowerCase().includes(q));
+  
+  tbody.innerHTML = f.map((m,idx)=>`
+    <tr>
+      <td><span style="font-size:16px">${m.emoji}</span> <strong>${m.nom}</strong><br><small style="color:var(--text3)">${m.kat} (${m.birlik})</small></td>
+      <td><span class="badge ${m.ombor<=m.min?'b-red b-pulse':'b-gray'}">${m.ombor} ${m.birlik}</span></td>
+      <td style="font-family:'JetBrains Mono'">${m.kelish.toLocaleString()}</td>
+      <td style="font-family:'JetBrains Mono';font-weight:600;color:var(--accent)">${m.sotish.toLocaleString()}</td>
+      <td style="font-family:'JetBrains Mono';color:var(--blue)">${(m.sotish-m.kelish).toLocaleString()}</td>
+      <td><small>${m.muddat || '—'}</small></td>
+      <td>${getMuddatBadge(m.muddat)}</td>
+      <td><button class="btn btn-red btn-xs" onclick="mahsulotOchirish(${idx})">🗑️</button></td>
+    </tr>
+  `).join('');
+}
+
+function getMuddatBadge(mSana) {
+  if(!mSana) return `<span class="badge b-gray">Muzlatilgan</span>`;
+  const m = new Date(mSana); const bugun = new Date();
+  const diff = (m - bugun)/(1000*60*60*24);
+  if(diff<0) return `<span class="badge b-red">Muddati o'tgan</span>`;
+  if(diff<=10) return `<span class="badge b-orange b-pulse">Kam qoldi</span>`;
+  return `<span class="badge b-green">Yaxshi</span>`;
+}
+
+function mahsulotOchirish(idx) {
+  if(confirm('Ushbu mahsulotni o\'chirmoqchimisiz?')) { S.mahsulotlar.splice(idx,1); save(); toast('🗑️ Mahsulot olib tashlandi'); }
+}
+
+// ════════════════════════════════════════════════
+// VITRINA & KASSA
+// ════════════════════════════════════════════════
+function renderVitrina() {
+  const q = document.getElementById('v-search').value.toLowerCase();
+  const kat = document.getElementById('v-kat').value;
+  const grid = document.getElementById('vitrina-grid');
+  
+  const f = S.mahsulotlar.filter(m=>(!kat || m.kat===kat) && (m.nom.toLowerCase().includes(q)));
+  
+  grid.innerHTML = f.map(m=>`
+    <div class="v-card ${m.ombor<=0?'out':''}" onclick="${m.ombor>0?`selectVitrina('${m.nom.replace(/'/g, "\\'")}')`:''}">
+      <span class="v-emoji">${m.emoji}</span>
+      <div class="v-name">${m.nom}</div>
+      <div class="v-price">${m.sotish.toLocaleString()} <span style="font-size:10px">so'm</span></div>
+      <div class="v-stock">Zaxira: ${m.ombor} ${m.birlik}</div>
+    </div>
+  `).join('');
+}
+
+function selectVitrina(nom) {
+  goTo('kassa', document.getElementById('nav-kassa'));
+  const sel = document.getElementById('ka-m');
+  sel.value = nom;
+  kassaNarxSet();
+}
+
+function kassaNarxSet() {
+  const nom = document.getElementById('ka-m').value;
+  const m = S.mahsulotlar.find(x=>x.nom===nom);
+  if(m) {
+    document.getElementById('ka-narx').value = m.sotish;
+    document.getElementById('ka-miq').value = 1;
+  }
+}
+
+// TAROZI INTEGRATSIYASI
+function taroziAdd(v) { activeTaroziKg += v; document.getElementById('tarozi-kg').innerText = activeTaroziKg.toFixed(3); }
+function taroziReset() { activeTaroziKg = 0; document.getElementById('tarozi-kg').innerText = "0.000"; document.getElementById('tarozi-input').value=""; }
+function taroziManual() { activeTaroziKg = parseFloat(document.getElementById('tarozi-input').value) || 0; document.getElementById('tarozi-kg').innerText = activeTaroziKg.toFixed(3); }
+function taroziUse() { document.getElementById('ka-miq').value = activeTaroziKg.toFixed(3); toast('⚖️ Vazn miqdorga yuklandi'); }
+
+function kassaAdd() {
+  const nom = document.getElementById('ka-m').value;
+  const miq = parseFloat(document.getElementById('ka-miq').value) || 0;
+  const narx = parseFloat(document.getElementById('ka-narx').value) || 0;
+  
+  if(!nom || miq<=0 || narx<=0) return;
+  const m = S.mahsulotlar.find(x=>x.nom===nom);
+  if(m && m.ombor < miq) { toast(`⚠️ Omborda yetarli tovar yo'q! Maks: ${m.ombor}`, "err"); return; }
+  
+  kassaCart.push({nom, miqdor: miq, narx: narx});
+  renderCart();
+}
+
+function renderCart() {
+  const c = document.getElementById('ka-items');
+  document.getElementById('ka-count').innerText = kassaCart.length;
+  c.innerHTML = kassaCart.map((item,idx)=>`
+    <div class="kassa-item">
+      <div class="ki-name"><strong>${item.nom}</strong></div>
+      <div class="ki-qty"><span>${item.miqdor} ta/kg</span></div>
+      <div class="ki-price">${(item.miqdor*item.narx).toLocaleString()} so'm</div>
+      <button class="btn btn-red btn-xs" onclick="kassaCart.splice(${idx},1);renderCart()">❌</button>
+    </div>
+  `).join('');
+  calcKassaTotal();
+}
+
+function calcKassaTotal() {
+  let jami = kassaCart.reduce((a,b)=>a+(b.miqdor*b.narx), 0);
+  let cheg = parseFloat(document.getElementById('ka-cheg').value) || 0;
+  document.getElementById('ka-jami').innerText = jami.toLocaleString() + " so'm";
+  document.getElementById('ka-tolash').innerText = Math.max(0, jami-cheg).toLocaleString() + " so'm";
+}
+
+function kassaClear() { kassaCart = []; renderCart(); }
+function toggleKassaMijozSelect() {
+  const usul = document.getElementById('ka-usul').value;
+  document.getElementById('ka-mijoz-group').style.display = usul === 'qarz' ? 'block' : 'none';
+}
+
+function sotuvQil() {
+  if(kassaCart.length===0) { toast('🛒 Savatcha bo\'sh!', 'warn'); return; }
+  const usul = document.getElementById('ka-usul').value;
+  let jami = kassaCart.reduce((a,b)=>a+(b.miqdor*b.narx), 0);
+  let cheg = parseFloat(document.getElementById('ka-cheg').value) || 0;
+  let tolanishi = Math.max(0, jami - cheg);
+  
+  if(usul === 'qarz') {
+    const mIdx = document.getElementById('ka-mijoz').value;
+    if(mIdx==="") { toast('⚠️ Iltimos nasiya uchun mijozni tanlang!', 'warn'); return; }
+    const m = S.mijozQarz[mIdx];
+    if(m.qarz + tolanishi > m.limit) { toast('❌ Mijoz qarzi limitdan oshib ketmoqda!', 'err'); return; }
+    m.qarz += tolanishi;
+  }
+  
+  // Ombordan ayirish
+  kassaCart.forEach(item=>{
+    const m = S.mahsulotlar.find(x=>x.nom===item.nom);
+    if(m) m.ombor = Math.max(0, m.ombor - item.miqdor);
+  });
+  
+  const d = new Date();
+  const sana = d.toISOString().split('T')[0];
+  const vaqt = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  
+  S.sotuvlar.push({
+    sana, vaqt, usul, jami, cheg, tolandi: tolanishi, savdo: [...kassaCart]
+  });
+  
+  save();
+  openChek(S.sotuvlar[S.sotuvlar.length-1]);
+  kassaClear();
+  document.getElementById('ka-cheg').value = 0;
+  toast('✅ Savdo muvaffaqiyatli amalga oshirildi!');
+}
+
+// CHEK OPEN & CLOSE
+function openChek(sObj) {
+  document.getElementById('ch-p-shop').innerText = S.shopName.toUpperCase();
+  document.getElementById('ch-p-meta').innerText = `Sana: ${sObj.sana}  Vaqt: ${sObj.vaqt}`;
+  document.getElementById('ch-p-role').innerText = `Kassir: ${currentUser==='admin'?'Admin':'Xodim'}`;
+  
+  document.getElementById('ch-p-items').innerHTML = sObj.savdo.map(i=>`
+    <div class="chek-row"><span>${i.nom} (${i.miqdor})</span><span>${(i.miqdor*i.narx).toLocaleString()}</span></div>
+  `).join('');
+  
+  document.getElementById('ch-p-jami').innerText = sObj.jami.toLocaleString();
+  document.getElementById('ch-p-cheg').innerText = sObj.cheg.toLocaleString();
+  document.getElementById('ch-p-tolandi').innerText = sObj.tolandi.toLocaleString();
+  document.getElementById('ch-p-tur').innerText = sObj.usul.toUpperCase();
+  
+  document.getElementById('chekModal').classList.add('open');
+}
+function closeChek() { document.getElementById('chekModal').classList.remove('open'); }
+
+// ════════════════════════════════════════════════
+// KIRIM / CHIQIM & MOLUYA
+// ════════════════════════════════════════════════
+function toggleKirimQarzG() {
+  document.getElementById('ki-qarz-g').style.display = document.getElementById('ki-tolov-turi').value==='qarz'?'block':'none';
+}
+
+function kirimQil() {
+  const nom = document.getElementById('ki-m').value;
+  const miq = parseFloat(document.getElementById('ki-miq').value) || 0;
+  const turi = document.getElementById('ki-tolov-turi').value;
+  
+  if(!nom || miq<=0) return;
+  const m = S.mahsulotlar.find(x=>x.nom===nom);
+  if(!m) return;
+  
+  m.ombor += miq;
+  const jamiSumma = miq * m.kelish;
+  
+  if(turi === 'qarz') {
+    const yNom = document.getElementById('ki-y-nom').value.trim() || "Noma'lum Yetkazib beruvchi";
+    let bq = S.bizningQarz.find(x=>x.nom===yNom);
+    if(bq) bq.qarz += jamiSumma;
+    else S.bizningQarz.push({nom: yNom, qarz: jamiSumma, sana: new Date().toISOString().split('T')[0]});
+  }
+  
+  save();
+  toast('📥 Omborga mahsulot qabul qilindi');
+  document.getElementById('ki-miq').value = "";
+}
+
+function chiqimQil() {
+  const tur = document.getElementById('ch-tur').value;
+  const summa = parseFloat(document.getElementById('ch-summa').value) || 0;
+  const izoh = document.getElementById('ch-izoh').value.trim();
+  
+  if(summa<=0) return;
+  
+  const d = new Date();
+  S.sotuvlar.push({
+    sana: d.toISOString().split('T')[0],
+    vaqt: String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),
+    usul: 'chiqim', jami: 0, cheg: 0, tolandi: -summa, izoh: `[${tur}] ${izoh}`, savdo: []
+  });
+  
+  save();
+  toast('💸 Chiqim xarajati saqlandi', 'warn');
+  document.getElementById('ch-summa').value=""; document.getElementById('ch-izoh').value="";
+}
+
+// MIJOZ QARZLARI
+function mijozQosh() {
+  const nom = document.getElementById('mq-nom').value.trim();
+  const tel = document.getElementById('mq-tel').value.trim() || '—';
+  const limit = parseFloat(document.getElementById('mq-limit').value) || 1000000;
+  
+  if(!nom) return;
+  S.mijozQarz.push({nom, tel, limit, qarz:0});
+  save();
+  toast('🤝 Yangi mijoz nasiya bazasiga qo\'shildi');
+  document.getElementById('mq-nom').value = "";
+}
+
+function renderMijozQarz() {
+  const tbody = document.getElementById('mq-tbody');
+  tbody.innerHTML = S.mijozQarz.map((m,idx)=>{
+    const p = Math.min(100, (m.qarz/m.limit)*100);
+    return `
+      <tr>
+        <td><strong>${m.nom}</strong></td>
+        <td>${m.tel}</td>
+        <td>${m.limit.toLocaleString()}</td>
+        <td style="color:var(--red);font-weight:700">${m.qarz.toLocaleString()} so'm</td>
+        <td>
+          <div class="progress-bar"><div class="progress-fill" style="width:${p}%;background:${p>80?'var(--red)':'var(--orange)'}"></div></div>
+          <small style="font-size:10px;color:var(--text3)">${p.toFixed(0)}% to'lgan</small>
+        </td>
+        <td><button class="btn btn-accent btn-xs" onclick="openMijozPay(${idx})">💵 To'lov</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openMijozPay(idx) {
+  activeMijozIndexForPay = idx;
+  document.getElementById('qm-title').innerText = `${S.mijozQarz[idx].nom} - Qarz to'lovi`;
+  document.getElementById('qm-summa').value = S.mijozQarz[idx].qarz;
+  document.getElementById('qm-save-btn').onclick = submitMijozPay;
+  document.getElementById('qarzModal').classList.add('open');
+}
+function submitMijozPay() {
+  const v = parseFloat(document.getElementById('qm-summa').value) || 0;
+  if(v<=0 || activeMijozIndexForPay===null) return;
+  let m = S.mijozQarz[activeMijozIndexForPay];
+  m.qarz = Math.max(0, m.qarz - v);
+  
+  // Tranzaksiyaga qo'shish
+  const d = new Date();
+  S.sotuvlar.push({
+    sana: d.toISOString().split('T')[0], vaqt: String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),
+    usul: 'naqd', jami: 0, cheg: 0, tolandi: v, izoh: `Qarz uzildi: ${m.nom}`, savdo: []
+  });
+  
+  save(); closeQarzModal(); toast('✅ Qarz to\'lovi qabul qilindi');
+}
+
+// BIZNING QARZLAR
+function renderBizningQarz() {
+  const tbody = document.getElementById('bq-tbody');
+  tbody.innerHTML = S.bizningQarz.map((b,idx)=>`
+    <tr>
+      <td><strong>${b.nom}</strong></td>
+      <td style="color:var(--orange);font-weight:700">${b.qarz.toLocaleString()} so'm</td>
+      <td><small>${b.sana}</small></td>
+      <td><button class="btn btn-red btn-xs" onclick="openBizningPay(${idx})">💸 To'lash</button></td>
+    </tr>
+  `).join('');
+}
+function openBizningPay(idx) {
+  activeBizningQarzIndexForPay = idx;
+  document.getElementById('qm-title').innerText = `${S.bizningQarz[idx].nom} ga qarzimizni to'lash`;
+  document.getElementById('qm-summa').value = S.bizningQarz[idx].qarz;
+  document.getElementById('qm-save-btn').onclick = submitBizningPay;
+  document.getElementById('qarzModal').classList.add('open');
+}
+function submitBizningPay() {
+  const v = parseFloat(document.getElementById('qm-summa').value) || 0;
+  if(v<=0 || activeBizningQarzIndexForPay===null) return;
+  let b = S.bizningQarz[activeBizningQarzIndexForPay];
+  b.qarz = Math.max(0, b.qarz - v);
+  
+  const d = new Date();
+  S.sotuvlar.push({
+    sana: d.toISOString().split('T')[0], vaqt: String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),
+    usul: 'chiqim', jami: 0, cheg: 0, tolandi: -v, izoh: `Optomchiga qarz to'landi: ${b.nom}`, savdo: []
+  });
+  save(); closeQarzModal(); toast('✅ Qarzimiz kamaytirildi');
+}
+
+function closeQarzModal() { document.getElementById('qarzModal').classList.remove('open'); }
+
+// HISOBOT JADVALI
+function renderHisobot() {
+  let k_jami = 0, ch_jami = 0;
+  const tbody = document.getElementById('rep-tbody');
+  
+  tbody.innerHTML = S.sotuvlar.slice().reverse().map(s=>{
+    if(s.tolandi > 0) k_jami += s.tolandi;
+    else ch_jami += Math.abs(s.tolandi);
+    
+    return `
+      <tr>
+        <td><small>${s.sana} ${s.vaqt}</small></td>
+        <td><span class="badge ${s.tolandi>0?'b-green':'b-red'}">${s.tolandi>0?'Kirim/Sotuv':'Chiqim/Xarajat'}</span></td>
+        <td>${s.izoh || (s.savdo.map(x=>x.nom).join(', ').slice(0,30)+'...')}</td>
+        <td style="font-family:'JetBrains Mono';font-weight:600;color:${s.tolandi>0?'var(--accent)':'var(--red)'}">${s.tolandi.toLocaleString()}</td>
+      </tr>
+    `;
+  }).join('');
+  
+  document.getElementById('rep-kassa').innerText = k_jami.toLocaleString() + " so'm";
+  document.getElementById('rep-chiqim').innerText = ch_jami.toLocaleString() + " so'm";
+  document.getElementById('rep-sof').innerText = (k_jami - ch_jami).toLocaleString() + " so'm";
+}
+
+// ALERTS & BADGES
+function checkAlerts() {
+  let cnt = S.mahsulotlar.filter(m=>m.ombor<=m.min).length;
+  const b = document.getElementById('nb-alerts');
+  if(b) { if(cnt>0) { b.innerText=cnt; b.style.display=''; } else b.style.display='none'; }
+}
+
+function refreshSelects() {
+  const ids = ['ki-m','ka-m','ka-mijoord'];
+  // Kassa va kirim selectlarini yuklash
+  const kSel = document.getElementById('ka-m');
+  if(kSel) {
+    const cur = kSel.value;
+    kSel.innerHTML = `<option value="">-- Tanlang --</option>` + S.mahsulotlar.map(m=>`<option value="${m.nom}">${m.emoji} ${m.nom} (${m.sotish} so'm)</option>`).join('');
+    kSel.value = cur;
+  }
+  const kiSel = document.getElementById('ki-m');
+  if(kiSel) {
+    kiSel.innerHTML = `<option value="">-- Tanlang --</option>` + S.mahsulotlar.map(m=>`<option value="${m.nom}">${m.nom}</option>`).join('');
+  }
+  const mijSel = document.getElementById('ka-mijoz');
+  if(mijSel) {
+    mijSel.innerHTML = `<option value="">-- Mijozni tanlang --</option>` + S.mijozQarz.map((m,idx)=>`<option value="${idx}">${m.nom} (Qarz: ${m.qarz})</option>`).join('');
+  }
+}
+
+// SOZLAMALAR
+function saveSettings() {
+  S.shopName = document.getElementById('sz-shopname').value.trim() || "Supermarket";
+  save(); toast('⚙️ Sozlamalar bulutga saqlandi');
+}
+
+function changePins() {
+  const eski = document.getElementById('pin-eski').value;
+  const yangi = document.getElementById('pin-yangi').value;
+  const kassir = document.getElementById('pin-kassir').value;
+  
+  if(eski !== S.pins.admin) { toast('❌ Amaldagi eski Admin PIN noto\'g\'ri!', 'err'); return; }
+  if(yangi && yangi.length===4 && /^\d{4}$/.test(yangi)) S.pins.admin = yangi;
+  if(kassir && kassir.length===4 && /^\d{4}$/.test(kassir)) S.pins.kassir = kassir;
+  
+  ['pin-eski','pin-yangi','pin-kassir'].forEach(id=>document.getElementById(id).value='');
+  save(); toast('✅ PIN-kodlar muvaffaqiyatli o\'zgartirildi');
+}
+</script>
+</body>
+</html>
